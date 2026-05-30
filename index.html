@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>US Logistics AI — AI Dispatch Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg:#06080F; --bg2:#0A0E1A; --ink:#EAF0FF; --mut:#8B96B0; --mut2:#5B6478;
+  --cyan:#22D3EE; --lime:#A3E635; --violet:#8B5CF6; --amber:#F5A524;
+  --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.16);
+  --r:18px; --maxw:1180px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  line-height:1.55; overflow-x:hidden; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.dn{font-family:'Space Grotesk','Inter',sans-serif; line-height:1.05; letter-spacing:-.02em}
+.num{font-family:'Space Grotesk',sans-serif; font-variant-numeric:tabular-nums; font-feature-settings:"tnum"}
+::selection{background:var(--cyan); color:#04121a}
+
+/* ============ BACKDROP ============ */
+.backdrop{position:fixed; inset:0; z-index:-2; overflow:hidden;
+  background:
+    radial-gradient(1100px 700px at 78% -8%, rgba(34,211,238,.13), transparent 60%),
+    radial-gradient(900px 700px at 8% 12%, rgba(139,92,246,.12), transparent 60%),
+    radial-gradient(1000px 800px at 50% 115%, rgba(163,230,53,.07), transparent 55%),
+    var(--bg);
+}
+.grid-bg{position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px; mask-image:radial-gradient(ellipse 90% 80% at 50% 40%,#000 30%,transparent 90%);
+  -webkit-mask-image:radial-gradient(ellipse 90% 80% at 50% 40%,#000 30%,transparent 90%);}
+.grain{position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.04; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+/* ============ CHROME ============ */
+.progress{position:fixed; top:0; left:0; height:3px; width:0%; z-index:80;
+  background:linear-gradient(90deg,var(--cyan),var(--lime)); box-shadow:0 0 14px rgba(34,211,238,.8);}
+.brand{position:fixed; top:20px; left:26px; z-index:70; font-family:'Space Grotesk'; font-weight:700;
+  letter-spacing:.16em; font-size:13px; display:flex; align-items:center; gap:9px; color:var(--ink)}
+.brand .dotmark{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--cyan),var(--lime));box-shadow:0 0 12px var(--cyan)}
+.brand small{color:var(--mut); font-weight:500; letter-spacing:.14em}
+.nav{position:fixed; right:22px; top:50%; transform:translateY(-50%); z-index:70; display:flex; flex-direction:column; gap:13px}
+.nav button{position:relative; width:9px; height:9px; border-radius:50%; border:1px solid var(--line2);
+  background:transparent; cursor:pointer; padding:0; transition:all .35s var(--ease)}
+.nav button:hover{border-color:var(--cyan)}
+.nav button.active{background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 12px var(--cyan); transform:scale(1.25)}
+.nav button .lbl{position:absolute; right:20px; top:50%; transform:translateY(-50%); white-space:nowrap;
+  font-size:11px; letter-spacing:.1em; color:var(--mut); opacity:0; pointer-events:none; transition:opacity .3s; text-transform:uppercase}
+.nav button:hover .lbl{opacity:1}
+/* language toggle */
+.langtog{position:fixed; top:17px; right:22px; z-index:75; display:flex; gap:2px; background:var(--glass); border:1px solid var(--line); border-radius:999px; padding:3px; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px)}
+.langtog button{font-family:'Space Grotesk'; font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--mut); background:transparent; border:none; border-radius:999px; padding:6px 13px; cursor:pointer; transition:.3s var(--ease)}
+.langtog button.on{background:linear-gradient(100deg,var(--cyan),var(--lime)); color:#04121a}
+.langtog button:not(.on):hover{color:var(--ink)}
+/* contact */
+.contact-cards{display:grid; grid-template-columns:repeat(2,1fr); gap:18px; max-width:760px; margin:46px auto 28px}
+.ccard{display:flex; align-items:center; gap:16px; padding:24px 26px; text-decoration:none; color:var(--ink); text-align:left}
+.ccard .cic{width:46px;height:46px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.3)}
+.ccard .cl{display:block; font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut)}
+.ccard .cv{display:block; font-family:'Space Grotesk'; font-size:clamp(13px,1.25vw,17px); margin-top:3px; white-space:nowrap}
+.ccard{min-width:0} .ccard>span:last-child{min-width:0}
+.ccard:hover{border-color:var(--cyan); box-shadow:0 0 26px rgba(34,211,238,.18); transform:translateY(-2px)}
+.credit{color:var(--mut2); font-size:13px; letter-spacing:.04em; margin-top:8px}
+.credit a{color:var(--cyan); text-decoration:none}
+.credit a:hover{text-decoration:underline}
+
+/* ============ LAYOUT ============ */
+section{position:relative; width:100%}
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 clamp(22px,5vw,56px)}
+.kicker{display:inline-flex; align-items:center; gap:9px; font-family:'Space Grotesk'; font-weight:600;
+  font-size:12.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--cyan); margin-bottom:22px}
+.kicker::before{content:""; width:26px; height:1px; background:linear-gradient(90deg,var(--cyan),transparent)}
+.eng{color:var(--mut)} .accent{color:var(--cyan)} .pos{color:var(--lime)}
+.lead{color:var(--mut); font-size:clamp(15px,1.5vw,18.5px); max-width:62ch}
+.tag{display:inline-block; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--lime);
+  border:1px solid rgba(163,230,53,.32); border-radius:999px; padding:5px 12px; background:rgba(163,230,53,.06)}
+
+/* card */
+.card{background:var(--glass); border:1px solid var(--line); border-radius:var(--r); backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px); padding:26px; transition:border-color .4s, transform .4s, background .4s}
+.card:hover{border-color:var(--line2); background:var(--glass2)}
+
+/* reveal */
+[data-reveal]{opacity:0; transform:translateY(46px); transition:opacity .9s var(--ease), transform .9s var(--ease)}
+[data-reveal].in{opacity:1; transform:none}
+[data-reveal="scale"]{transform:translateY(30px) scale(.96)}
+[data-reveal="left"]{transform:translateX(-44px)}
+[data-reveal="right"]{transform:translateX(44px)}
+
+/* ============ HERO ============ */
+#hero{min-height:100vh; display:flex; align-items:center; overflow:hidden}
+.hero-net{position:absolute; inset:0; z-index:0; opacity:.6}
+.hero-glow{position:absolute; width:520px;height:520px; border-radius:50%; z-index:0; pointer-events:none;
+  background:radial-gradient(circle,rgba(34,211,238,.20),transparent 65%); filter:blur(20px); transform:translate(-50%,-50%); left:50%; top:42%}
+.hero-inner{position:relative; z-index:2}
+.hero h1{font-size:clamp(46px,8.4vw,118px); font-weight:700; letter-spacing:-.03em}
+.hero h1 .l2{background:linear-gradient(100deg,var(--cyan) 10%,var(--lime) 90%); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hero .tagline{font-family:'Space Grotesk'; font-weight:500; font-size:clamp(18px,2.5vw,30px); margin:26px 0 14px; max-width:20ch; line-height:1.18}
+.hero .sub{color:var(--mut); font-size:clamp(14px,1.5vw,18px); max-width:52ch}
+.hero .moat-hint{margin-top:30px; font-size:13px; letter-spacing:.04em; color:var(--mut2); display:flex; align-items:center; gap:10px}
+.hero .moat-hint i{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime); font-style:normal}
+.scrollcue{position:absolute; bottom:30px; left:50%; transform:translateX(-50%); z-index:3; color:var(--mut);
+  font-size:11px; letter-spacing:.22em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:10px}
+.scrollcue .mouse{width:22px;height:36px;border:1.5px solid var(--line2); border-radius:12px; position:relative}
+.scrollcue .mouse::after{content:""; position:absolute; left:50%; top:7px; width:3px;height:7px; border-radius:2px; background:var(--cyan); transform:translateX(-50%); animation:wheel 1.6s var(--ease) infinite}
+@keyframes wheel{0%{opacity:0;transform:translate(-50%,0)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,12px)}}
+
+/* ============ SECTION PADS ============ */
+.pad{padding:clamp(90px,13vh,170px) 0}
+.eyebrow-row{display:flex; align-items:flex-end; justify-content:space-between; gap:30px; flex-wrap:wrap}
+h2.big{font-size:clamp(30px,4.6vw,62px); font-weight:700; max-width:18ch}
+h2.big.wide{max-width:24ch}
+
+/* problem cards */
+.pains{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:54px}
+.pain{padding:30px}
+.pain .ic{width:50px;height:50px;border-radius:13px; display:grid; place-items:center; margin-bottom:22px;
+  background:rgba(245,165,36,.10); border:1px solid rgba(245,165,36,.28)}
+.pain h3{font-size:21px; margin-bottom:10px}
+.pain p{color:var(--mut); font-size:14.5px}
+.strip{display:flex; gap:0; flex-wrap:wrap; margin-top:30px; border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
+.strip div{flex:1; min-width:160px; padding:22px 26px; border-right:1px solid var(--line)}
+.strip div:last-child{border-right:none}
+.strip b{font-family:'Space Grotesk'; font-size:26px; display:block; color:var(--ink)}
+.strip span{font-size:12.5px; color:var(--mut); letter-spacing:.04em}
+
+/* ============ PIN MECHANICS ============ */
+.pin{position:relative}
+.pin-stage{position:sticky; top:0; height:100vh; display:flex; align-items:center; overflow:hidden}
+
+/* asset counters */
+.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:50px}
+.stat{padding:30px 28px; position:relative; overflow:hidden}
+.stat::before{content:""; position:absolute; left:0; top:0; height:3px; width:100%; background:linear-gradient(90deg,var(--cyan),transparent)}
+.stat .v{font-family:'Space Grotesk'; font-weight:700; font-size:clamp(34px,4.4vw,60px); letter-spacing:-.03em;
+  background:linear-gradient(100deg,#fff,var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.stat .l{font-size:14.5px; color:var(--ink); margin-top:8px; font-weight:600}
+.stat .s{font-size:12.5px; color:var(--mut)}
+.moat-line{margin-top:34px; font-size:14.5px; color:var(--mut); max-width:74ch; border-left:2px solid var(--lime); padding-left:18px}
+.asset-net{position:absolute; inset:0; z-index:0; opacity:0}
+
+/* product pillars */
+.product-stage{perspective:1400px}
+.p-index{position:absolute; left:clamp(22px,5vw,56px); top:50%; transform:translateY(-50%); z-index:5; display:flex; flex-direction:column; gap:16px}
+.p-index div{display:flex; align-items:center; gap:12px; color:var(--mut2); font-size:13px; letter-spacing:.06em; transition:.4s var(--ease)}
+.p-index div .n{font-family:'Space Grotesk'; font-size:12px; width:22px;height:22px; border-radius:6px; display:grid; place-items:center; border:1px solid var(--line); transition:.4s}
+.p-index div.on{color:var(--ink)}
+.p-index div.on .n{background:var(--cyan); color:#04121a; border-color:var(--cyan); box-shadow:0 0 14px rgba(34,211,238,.6)}
+.pillars-hold{position:relative; width:100%; height:100%; transform-style:preserve-3d}
+.pillar{position:absolute; left:50%; top:50%; width:min(620px,82vw); transform:translate(-50%,-50%);
+  will-change:transform,opacity; padding:40px}
+.pillar .tag{margin-bottom:18px}
+.pillar h3{font-size:clamp(26px,3.4vw,40px); margin-bottom:14px}
+.pillar p{color:var(--mut); font-size:clamp(15px,1.6vw,18px); max-width:48ch}
+.pillar .src{margin-top:20px; font-size:12px; color:var(--mut2); font-family:'Space Grotesk'; letter-spacing:.04em}
+.pillar .ic{position:absolute; right:36px; top:34px; width:46px;height:46px; opacity:.85}
+
+/* how pipeline */
+.pipe{display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-top:56px; position:relative}
+.pipe .ln{position:absolute; left:6%; right:6%; top:40px; height:2px; background:var(--line); z-index:0}
+.pipe .ln i{position:absolute; left:0; top:0; height:100%; width:0%; background:linear-gradient(90deg,var(--cyan),var(--lime)); box-shadow:0 0 10px var(--cyan)}
+.node{position:relative; z-index:1; text-align:center}
+.node .dot{width:80px;height:80px;border-radius:20px; margin:0 auto 18px; display:grid; place-items:center;
+  background:var(--bg2); border:1px solid var(--line); transition:.5s var(--ease)}
+.node.lit .dot{border-color:var(--cyan); box-shadow:0 0 26px rgba(34,211,238,.35); background:linear-gradient(160deg,rgba(34,211,238,.12),transparent)}
+.node h4{font-size:15px; margin-bottom:6px; font-family:'Space Grotesk'}
+.node p{font-size:12.5px; color:var(--mut)}
+.eng-note{text-align:center; margin-top:42px; color:var(--mut2); font-size:12.5px; letter-spacing:.1em; text-transform:uppercase}
+
+/* ============ DEMO ============ */
+.demo-stage{overflow:hidden}
+.demo-grid{display:grid; grid-template-columns:0.86fr 1.14fr; gap:34px; width:100%; align-items:center}
+.demo-left .q{background:var(--glass); border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:flex; gap:13px; align-items:flex-start}
+.demo-left .q .av{width:30px;height:30px;border-radius:9px;flex:0 0 auto;background:linear-gradient(135deg,var(--cyan),var(--lime));display:grid;place-items:center;color:#04121a;font-weight:700;font-family:'Space Grotesk';font-size:13px}
+.demo-left .q p{font-size:15px; line-height:1.4}
+.scn{display:flex; gap:10px; margin:18px 0 8px; flex-wrap:wrap}
+.scn button{font-family:'Space Grotesk'; font-size:13px; letter-spacing:.02em; color:var(--mut); cursor:pointer;
+  background:transparent; border:1px solid var(--line); border-radius:999px; padding:9px 16px; transition:.3s var(--ease)}
+.scn button.on{color:#04121a; background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 16px rgba(34,211,238,.5)}
+.legcards{display:flex; flex-direction:column; gap:10px; margin-top:18px}
+.leg{display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:13px 16px;
+  background:var(--glass); border:1px solid var(--line); border-radius:12px; opacity:0; transform:translateX(-18px); transition:.5s var(--ease)}
+.leg.show{opacity:1; transform:none}
+.leg .idx{width:26px;height:26px;border-radius:7px; background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.3);
+  display:grid; place-items:center; font-family:'Space Grotesk'; font-size:12px; color:var(--cyan)}
+.leg .rt{font-family:'Space Grotesk'; font-size:14px; font-weight:500}
+.leg .rt small{display:block; color:var(--mut); font-size:11.5px; font-family:'Inter'; margin-top:2px; letter-spacing:.02em}
+.leg .mny{text-align:right; font-family:'Space Grotesk'}
+.leg .mny b{font-size:15px} .leg .mny span{display:block; font-size:11.5px; color:var(--lime)}
+.demo-right{position:relative}
+.mapbox{position:relative; width:100%; aspect-ratio:1/.66; border:1px solid var(--line); border-radius:18px; overflow:hidden;
+  background:radial-gradient(700px 400px at 60% 30%,rgba(34,211,238,.07),transparent),var(--bg2)}
+.mapbox svg{position:absolute; inset:0; width:100%; height:100%}
+.citydot{position:absolute; width:11px;height:11px; border-radius:50%; transform:translate(-50%,-50%);
+  background:var(--mut2); border:2px solid var(--bg); transition:.45s var(--ease); z-index:2}
+.citydot.amb{width:6px;height:6px; background:rgba(255,255,255,.18); border:none}
+.citydot.lit{background:var(--cyan); box-shadow:0 0 16px var(--cyan); width:14px;height:14px}
+.citylab{position:absolute; transform:translate(-50%,-160%); font-family:'Space Grotesk'; font-size:11px; white-space:nowrap;
+  color:var(--ink); background:rgba(6,8,15,.7); padding:2px 7px; border-radius:6px; border:1px solid var(--line); opacity:0; transition:.4s; z-index:3}
+.citylab.show{opacity:1}
+.demo-tot{display:flex; gap:22px; margin-top:18px; align-items:center; flex-wrap:wrap}
+.demo-tot .t{display:flex; flex-direction:column}
+.demo-tot .t b{font-family:'Space Grotesk'; font-size:clamp(22px,2.6vw,32px)}
+.demo-tot .t span{font-size:11.5px; color:var(--mut); letter-spacing:.08em; text-transform:uppercase}
+.uplift{margin-left:auto; opacity:0; transform:scale(.8); transition:.5s var(--ease);
+  background:rgba(163,230,53,.12); border:1px solid rgba(163,230,53,.4); border-radius:12px; padding:12px 18px}
+.uplift.show{opacity:1; transform:none}
+.uplift b{font-family:'Space Grotesk'; font-size:26px; color:var(--lime)}
+.uplift span{display:block; font-size:11.5px; color:var(--mut)}
+.demo-hint{margin-top:14px; font-size:12px; color:var(--mut2); letter-spacing:.04em}
+
+/* ============ ROI ============ */
+.roi-grid{display:grid; grid-template-columns:0.95fr 1.05fr; gap:34px; margin-top:50px; align-items:center}
+.ctrl{margin-bottom:26px}
+.ctrl label{display:flex; justify-content:space-between; font-size:13.5px; color:var(--mut); margin-bottom:12px; letter-spacing:.02em}
+.ctrl label b{font-family:'Space Grotesk'; color:var(--ink); font-size:16px}
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:5px; border-radius:5px; background:var(--line2); outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:20px;height:20px;border-radius:50%;
+  background:linear-gradient(135deg,var(--cyan),var(--lime)); cursor:pointer; box-shadow:0 0 14px rgba(34,211,238,.6)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:none;border-radius:50%;background:var(--cyan);cursor:pointer}
+.roi-out{padding:34px}
+.roi-big{font-family:'Space Grotesk'; font-weight:700; font-size:clamp(40px,6vw,76px); letter-spacing:-.03em;
+  background:linear-gradient(100deg,var(--lime),var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.roi-out .cap{color:var(--mut); font-size:14px; margin-bottom:26px}
+.rpmbars{margin-top:26px}
+.rpmbar{margin-bottom:14px}
+.rpmbar .top{display:flex; justify-content:space-between; font-size:13px; color:var(--mut); margin-bottom:7px}
+.rpmbar .top b{font-family:'Space Grotesk'; color:var(--ink)}
+.rpmtrack{height:13px; border-radius:7px; background:var(--line); overflow:hidden}
+.rpmtrack i{display:block; height:100%; width:0; border-radius:7px; transition:width 1s var(--ease)}
+.rpmtrack.now i{background:var(--mut)}
+.rpmtrack.opt i{background:linear-gradient(90deg,var(--cyan),var(--lime)); box-shadow:0 0 14px rgba(34,211,238,.5)}
+.roi-foot{margin-top:24px; font-size:12.5px; color:var(--mut2)}
+.roi-secondary{display:flex; gap:30px; margin-top:20px; flex-wrap:wrap}
+.roi-secondary .x b{font-family:'Space Grotesk'; font-size:24px; display:block; color:var(--ink)}
+.roi-secondary .x span{font-size:12px; color:var(--mut)}
+
+/* ============ MODEL ============ */
+.tiers{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:50px}
+.tier{padding:30px; display:flex; flex-direction:column}
+.tier.feat{border-color:rgba(34,211,238,.4); background:linear-gradient(170deg,rgba(34,211,238,.08),transparent)}
+.tier .nm{font-family:'Space Grotesk'; font-size:14px; letter-spacing:.1em; text-transform:uppercase; color:var(--cyan)}
+.tier .pr{font-family:'Space Grotesk'; font-weight:700; font-size:42px; margin:14px 0 2px}
+.tier .pr small{font-size:14px; color:var(--mut); font-weight:400; letter-spacing:0}
+.tier ul{list-style:none; margin-top:18px; display:flex; flex-direction:column; gap:11px}
+.tier li{font-size:14px; color:var(--mut); display:flex; gap:10px; align-items:flex-start}
+.tier li::before{content:"›"; color:var(--lime); font-weight:700}
+.expand{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:24px}
+.expand .e{padding:20px 22px; text-align:center; position:relative}
+.expand .e .n{font-family:'Space Grotesk'; color:var(--cyan); font-size:13px; letter-spacing:.1em}
+.expand .e h4{font-size:17px; margin:8px 0 6px}
+.expand .e p{font-size:12.5px; color:var(--mut)}
+.expand .e:not(:last-child)::after{content:"→"; position:absolute; right:-12px; top:50%; transform:translateY(-50%); color:var(--mut2); z-index:2}
+
+/* ============ MARKET ============ */
+.mkt{display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:50px}
+.mkt .m{padding:28px}
+.mkt .m b{font-family:'Space Grotesk'; font-weight:700; font-size:clamp(30px,3.6vw,46px); display:block;
+  background:linear-gradient(100deg,#fff,var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.mkt .m span{font-size:13px; color:var(--mut)}
+.why{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:20px}
+.why .w{padding:26px}
+.why .w h4{font-size:17px; margin-bottom:9px; display:flex; gap:10px; align-items:center}
+.why .w h4 i{font-style:normal; color:var(--lime)}
+.why .w p{font-size:13.5px; color:var(--mut)}
+
+/* ============ ROADMAP ============ */
+.road{position:relative; margin-top:60px; padding-top:30px}
+.roadline{position:absolute; left:0; top:42px; height:2px; width:100%; background:var(--line); overflow:hidden}
+.roadline i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--cyan),var(--lime),var(--violet));
+  transform:scaleX(0); transform-origin:left; transition:transform 1.6s var(--ease)}
+.road.in .roadline i{transform:scaleX(1)}
+.phases{display:grid; grid-template-columns:repeat(4,1fr); gap:18px}
+.phase{position:relative; padding-top:42px}
+.phase .pin-dot{position:absolute; left:0; top:-12px; width:26px;height:26px; border-radius:50%; background:var(--bg2);
+  border:2px solid var(--line); display:grid; place-items:center; transition:.5s var(--ease)}
+.phase.now .pin-dot{border-color:var(--cyan); background:var(--cyan); box-shadow:0 0 18px var(--cyan)}
+.phase .when{font-family:'Space Grotesk'; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--cyan); margin-bottom:8px}
+.phase.now .when{color:var(--lime)}
+.phase h4{font-size:18px; margin-bottom:8px}
+.phase p{font-size:13px; color:var(--mut)}
+.phase .live{display:inline-block; margin-top:10px; font-size:10.5px; letter-spacing:.1em; color:var(--lime);
+  border:1px solid rgba(163,230,53,.4); border-radius:999px; padding:2px 9px}
+
+/* ============ VISION ============ */
+#vision{min-height:100vh; display:flex; align-items:center; text-align:center; overflow:hidden}
+.vis-net{position:absolute; inset:0; z-index:0; opacity:.5}
+#vision .wrap{position:relative; z-index:2}
+#vision h2{font-size:clamp(32px,6vw,80px); font-weight:700; max-width:16ch; margin:0 auto}
+#vision h2 .g{background:linear-gradient(100deg,var(--cyan),var(--lime)); -webkit-background-clip:text; background-clip:text; color:transparent}
+#vision .vlead{color:var(--mut); font-size:clamp(15px,1.7vw,19px); max-width:54ch; margin:26px auto 40px}
+.cta{display:flex; gap:16px; justify-content:center; flex-wrap:wrap}
+.btn{font-family:'Space Grotesk'; font-weight:600; font-size:15px; letter-spacing:.02em; padding:15px 30px; border-radius:12px;
+  cursor:pointer; border:1px solid var(--line2); background:transparent; color:var(--ink); transition:.3s var(--ease); text-decoration:none; display:inline-block}
+.btn.primary{background:linear-gradient(100deg,var(--cyan),var(--lime)); color:#04121a; border:none; box-shadow:0 8px 30px rgba(34,211,238,.3)}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary:hover{box-shadow:0 12px 40px rgba(34,211,238,.45)}
+.vfoot{margin-top:54px; color:var(--mut2); font-size:12.5px; letter-spacing:.06em}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:880px){
+  .nav{display:none}
+  .pains,.stats,.pipe,.tiers,.mkt,.why,.expand,.phases{grid-template-columns:1fr !important}
+  .pipe .ln{display:none}
+  .demo-grid,.roi-grid{grid-template-columns:1fr !important}
+  .p-index{display:none}
+  .pillar{width:88vw; padding:28px}
+  .strip div{min-width:50%}
+  .expand .e:not(:last-child)::after{content:"↓"; right:50%; bottom:-14px; top:auto; transform:translateX(50%)}
+  .brand small{display:none}
+  .brand{font-size:12px}
+  .contact-cards{grid-template-columns:1fr !important}
+}
+
+/* ============ STATIC PINS (mobile) — un-pin so tall content flows ============ */
+.static-pins .pin{height:auto !important}
+.static-pins .pin-stage{position:static; height:auto; padding:clamp(70px,10vh,120px) 0; display:block; overflow:visible}
+.static-pins .pillars-hold{height:auto; display:flex; flex-direction:column; gap:18px}
+.static-pins .pillar{position:relative; left:auto; top:auto; transform:none !important; opacity:1 !important; filter:none !important; width:100%}
+.static-pins .p-index{display:none}
+.static-pins #asset .asset-net{opacity:.35}
+.static-pins #product .wrap{position:relative !important; bottom:auto !important; left:auto !important; transform:none !important; margin-top:18px}
+
+/* ============ REDUCED MOTION / NO-ANIME FALLBACK ============ */
+.no-motion .pin{height:auto !important}
+.no-motion .pin-stage{position:static; height:auto; padding:clamp(70px,10vh,120px) 0; display:block}
+.no-motion .pillars-hold{height:auto; display:flex; flex-direction:column; gap:18px}
+.no-motion .pillar{position:relative; left:auto; top:auto; transform:none !important; opacity:1 !important; filter:none !important; width:100%}
+.no-motion .p-index{display:none}
+.no-motion [data-reveal]{opacity:1; transform:none}
+.no-motion .asset-net{opacity:.4}
+.no-motion .leg{opacity:1; transform:none}
+.no-motion .citydot{background:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="backdrop"></div>
+<div class="grid-bg"></div>
+<div class="grain"></div>
+<div class="progress" id="progress"></div>
+<div class="brand"><span class="dotmark"></span> US LOGISTICS&nbsp;AI <small>· DISPATCH&nbsp;INTELLIGENCE</small></div>
+<div class="langtog" id="langtog"><button data-l="ru" class="on">RU</button><button data-l="en">EN</button></div>
+<nav class="nav" id="nav"></nav>
+
+<!-- ============ 0. HERO ============ -->
+<section id="hero" data-nav="Intro">
+  <div class="hero-glow" id="heroGlow"></div>
+  <svg class="hero-net" id="heroNet" preserveAspectRatio="xMidYMid slice"></svg>
+  <div class="wrap hero-inner hero">
+    <div class="kicker" data-h>AI Dispatch Intelligence</div>
+    <h1 data-h data-en="America's most<br><span class='l2'>profitable routes.</span>">Самые прибыльные<br><span class="l2">маршруты Америки.</span></h1>
+    <p class="tagline" data-h data-en="An AI dispatcher trained on real freight.">ИИ-диспетчер, обученный на реальных перевозках.</p>
+    <p class="sub" data-h data-en="Routes, rates and brokers — predicted from millions of real, <i>settled</i> loads. Not asking prices. Paid ones.">Маршруты, ставки и брокеры — предсказаны на миллионах реальных, <i>оплаченных</i> грузов. Не запрашиваемых. Оплаченных.</p>
+    <div class="moat-hint" data-h data-en="<i></i> Built on three decades of real freight data."><i></i> Построено на реальных данных перевозок за три десятилетия.</div>
+  </div>
+  <div class="scrollcue"><div class="mouse"></div>Scroll</div>
+</section>
+
+<!-- ============ 1. PROBLEM ============ -->
+<section id="problem" class="pad" data-nav="Problem">
+  <div class="wrap">
+    <div class="kicker" data-reveal>The Problem</div>
+    <h2 class="big wide" data-reveal data-en="US trucking is an <span class='accent'>$800B</span> industry running on razor-thin margins.">Грузоперевозки в США — это <span class="accent">$800 млрд</span> и маржа на грани.</h2>
+    <div class="pains">
+      <div class="pain card" data-reveal>
+        <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="1.6"><path d="M3 13h13V6H3zM16 9h3l2 3v1h-5z"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17.5" cy="17" r="1.8"/></svg></div>
+        <h3 data-en="Deadhead — empty miles">Deadhead — пустой пробег</h3>
+        <p data-en="≈20% of all miles are driven <b>empty</b>. Burned fuel, time and money — every week, on every truck.">≈20% всех миль грузовик едет <b>пустым</b>. Сожжённое топливо, время и деньги — каждую неделю, на каждом траке.</p>
+      </div>
+      <div class="pain card" data-reveal>
+        <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="1.6"><path d="M12 2v3M12 19v3M5 12H2M22 12h-3"/><circle cx="12" cy="12" r="5"/><path d="M12 9v3l2 1"/></svg></div>
+        <h3 data-en="Blind pricing — flying blind on rates">Blind pricing — слепые ставки</h3>
+        <p data-en="Dispatchers negotiate blind: load boards show the <b>asking</b> price, not what actually got paid. Money leaks on every call.">Диспетчеры торгуются вслепую: load board показывает <b>запрашиваемую</b> цену, а не реально оплаченную. Деньги теряются в каждом звонке.</p>
+      </div>
+      <div class="pain card" data-reveal>
+        <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9 9h.01M15 9h.01M8 15c1-1.2 2.4-1.8 4-1.8s3 .6 4 1.8"/></svg></div>
+        <h3 data-en="Broker roulette">Broker roulette — рулетка брокеров</h3>
+        <p data-en="Thousands of brokers. Who pays well, who pays on time, who lowballs — it's all <b>word-of-mouth</b>, not data.">Тысячи брокеров. Кто платит много, кто платит вовремя, кто демпингует — знание живёт <b>на уровне слухов</b>, а не данных.</p>
+      </div>
+    </div>
+    <div class="strip" data-reveal>
+      <div><b class="num">$800B+</b><span data-en="US trucking market">US trucking рынок</span></div>
+      <div><b class="num">~3.5M</b><span data-en="truck drivers">дальнобойщиков</span></div>
+      <div><b class="num">~20%</b><span data-en="of miles run empty">миль — пустые</span></div>
+      <div><b class="num">95%</b><span data-en="of carriers run under 20 trucks">перевозчиков &lt; 20 траков</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. ASSET (pinned counters) ============ -->
+<section id="asset" class="pin" data-nav="The Data" style="height:240vh">
+  <div class="pin-stage">
+    <svg class="asset-net" id="assetNet" preserveAspectRatio="xMidYMid slice"></svg>
+    <div class="wrap" style="position:relative; z-index:2; width:100%">
+      <div class="kicker">The Data Moat</div>
+      <h2 class="big wide" data-en="Every decision — backed by <span class='accent'>every load ever booked.</span>">Каждое решение — на данных <span class="accent">каждого рейса.</span></h2>
+      <div class="stats" id="statsGrid"></div>
+      <p class="moat-line" data-en="Not scraped, not estimated — <b>real settled rates</b>, accumulated over three decades by one of the largest freight operations in the US. This archive can't be bought or replicated.">Не спарсено и не оценено — <b>реальные оплаченные ставки</b>, накопленные за три десятилетия работы одного из крупнейших фрахтовых операторов США. Этот архив невозможно купить или повторить.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. PRODUCT (pinned depth) ============ -->
+<section id="product" class="pin" data-nav="Product" style="height:440vh">
+  <div class="pin-stage product-stage">
+    <div class="p-index" id="pIndex"></div>
+    <div class="pillars-hold" id="pillars">
+      <div class="pillar card">
+        <div class="tag">01 · Routing</div>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h6a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/></svg>
+        <h3>Smart Route Builder</h3>
+        <p data-en="Chains real loads into multi-day routes with <span class='pos'>maximum RPM</span> and zero deadhead. Not one load — a whole profitable week.">Собирает реальные грузы в многодневные маршруты с <span class="pos">максимальным RPM</span> и нулевым пустым пробегом. Не один груз — целая прибыльная неделя.</p>
+        <div class="src" data-en="↳ 1,005,782 routes ready · graph + DFS engine">↳ 1,005,782 готовых маршрутов · graph + DFS engine</div>
+      </div>
+      <div class="pillar card">
+        <div class="tag">02 · Pricing</div>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><path d="M3 17l5-5 4 3 8-8"/><path d="M21 7v5h-5"/></svg>
+        <h3>Rate Intelligence</h3>
+        <p data-en="The fair market rate and RPM for any lane — <span class='pos'>with model confidence</span>. Negotiate from data, not gut feel.">Честная рыночная ставка и RPM для любого направления — <span class="pos">с уверенностью модели</span>. Торгуйтесь по данным, а не на ощупь.</p>
+        <div class="src" data-en="↳ 34,257 lanes · settled-rate aggregation">↳ 34,257 lanes · settled-rate aggregation</div>
+      </div>
+      <div class="pillar card">
+        <div class="tag">03 · Brokers</div>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M19 7l1.5 1.5L23 6"/></svg>
+        <h3>Broker Recommender</h3>
+        <p data-en="Ranks the <span class='pos'>best brokers</span> on every lane — by pay, volume and reliability. Who to call first is obvious.">Ранжирует <span class="pos">лучших брокеров</span> на каждом направлении — по оплате, объёму и надёжности. Кому звонить первым, видно сразу.</p>
+        <div class="src" data-en="↳ 6,681 brokers profiled · fuzzy-dedup scoring">↳ 6,681 brokers profiled · fuzzy-dedup scoring</div>
+      </div>
+      <div class="pillar card">
+        <div class="tag">04 · Markets</div>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><path d="M3 18l6-6 4 4 8-9"/><path d="M3 21h18"/></svg>
+        <h3>Market Heatmap</h3>
+        <p data-en="Hot and dead markets in real time. <span class='pos'>Put the truck where the money is</span> — and don't get stuck where it isn't.">Горячие и мёртвые рынки в реальном времени. <span class="pos">Ставьте грузовик туда, где деньги</span> — и не застревайте там, где их нет.</p>
+        <div class="src" data-en="↳ origin demand and rate index · per-city">↳ origin demand & rate index · per-city</div>
+      </div>
+    </div>
+    <div class="wrap" style="position:absolute; bottom:38px; left:50%; transform:translateX(-50%); width:100%; text-align:center; z-index:5">
+      <div class="kicker" style="justify-content:center">The Product — AI Dispatch Co-Pilot</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. HOW IT WORKS ============ -->
+<section id="how" class="pad" data-nav="Engine">
+  <div class="wrap">
+    <div class="eyebrow-row">
+      <div>
+        <div class="kicker" data-reveal>Under the Hood</div>
+        <h2 class="big" data-reveal data-en="From <span class='accent'>48,635 loads</span> to an answer in seconds.">От <span class="accent">48 635 рейсов</span> — к решению за секунды.</h2>
+      </div>
+      <p class="lead" data-reveal="right" data-en="The engine already computes. The AI layer makes it speak every dispatcher's language.">Существующий движок уже считает. ИИ-слой делает его понятным каждому диспетчеру.</p>
+    </div>
+    <div class="pipe" id="pipe">
+      <div class="ln"><i id="pipeFill"></i></div>
+      <div class="node" data-node><div class="dot"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div><h4>Real Loads</h4><p data-en="Real settled loads">Реальные оплаченные рейсы</p></div>
+      <div class="node" data-node><div class="dot"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="9" cy="18" r="2.2"/><circle cx="19" cy="17" r="2.2"/><path d="M8 6.5l8 .3M7.5 8l1 8M11 18l6-.6M16 9l2 6"/></svg></div><h4>Freight Graph</h4><p data-en="Cities are nodes, loads are edges">Города — узлы, грузы — рёбра</p></div>
+      <div class="node" data-node><div class="dot"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><path d="M4 4v16M4 8h6l3 4h7"/><path d="M17 9l3 3-3 3"/></svg></div><h4>Route Search</h4><p data-en="RPM and price constraints">RPM- и цена-ограничения</p></div>
+      <div class="node" data-node><div class="dot"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 14c1-3 5-3 6 0M9 9h.01M15 9h.01"/></svg></div><h4>Rate ML</h4><p data-en="Seasonality, fuel, demand">Сезонность, топливо, спрос</p></div>
+      <div class="node" data-node><div class="dot"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.4"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 10h8M8 13h5"/></svg></div><h4>NL Co-Pilot</h4><p data-en="Natural-language dialogue">Диалог на естественном языке</p></div>
+    </div>
+    <div class="eng-note" data-reveal>powered by the ATLAS routing engine</div>
+  </div>
+</section>
+
+<!-- ============ 5. LIVE DEMO (pinned interactive) ============ -->
+<section id="demo" class="pin" data-nav="Live Demo" style="height:460vh">
+  <div class="pin-stage demo-stage">
+    <div class="wrap" style="width:100%">
+      <div class="kicker">Live Demo</div>
+      <h2 class="big wide" style="margin-bottom:30px" data-en="Ask in plain words — get a <span class='pos'>route that pays.</span>">Спросите по-человечески — получите <span class="pos">маршрут на деньги.</span></h2>
+      <div class="demo-grid">
+        <div class="demo-left">
+          <div class="q"><span class="av">AI</span><p id="demoQuery"></p></div>
+          <div class="scn" id="scnBtns"></div>
+          <div class="legcards" id="legCards"></div>
+        </div>
+        <div class="demo-right">
+          <div class="mapbox" id="mapbox">
+            <svg id="routeSvg" viewBox="0 0 1000 660" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="demo-tot">
+            <div class="t"><b class="num" id="totMoney">$0</b><span>Route revenue</span></div>
+            <div class="t"><b class="num" id="totMiles">0 mi</b><span>Total miles</span></div>
+            <div class="t"><b class="num pos" id="totRpm">0.00</b><span>Avg RPM</span></div>
+            <div class="uplift" id="uplift"><b id="upliftV">+0%</b><span>vs market avg 2.92</span></div>
+          </div>
+          <div class="demo-hint" data-en="↓ Scroll to build the route leg-by-leg · switch scenarios with the buttons">↓ Скролльте, чтобы построить маршрут leg-by-leg · переключайте сценарии кнопками</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. ROI ============ -->
+<section id="roi" class="pad" data-nav="ROI">
+  <div class="wrap">
+    <div class="kicker" data-reveal>The Money</div>
+    <h2 class="big wide" data-reveal data-en="+$0.40 on RPM isn't pocket change.<br>It's <span class='pos'>+$48,000</span> per truck per year.">+$0.40 к RPM — это не копейки.<br>Это <span class="pos">+$48,000</span> на грузовик в год.</h2>
+    <div class="roi-grid">
+      <div class="roi-left" data-reveal="left">
+        <div class="ctrl">
+          <label><span data-en="Trucks in fleet">Грузовиков в автопарке</span> <b><span id="lblTrucks">25</span></b></label>
+          <input type="range" id="inTrucks" min="1" max="200" value="25">
+        </div>
+        <div class="ctrl">
+          <label><span data-en="RPM uplift with US Logistics AI">Прирост RPM с US Logistics AI</span> <b>+$<span id="lblUplift">0.40</span></b></label>
+          <input type="range" id="inUplift" min="10" max="80" value="40" step="5">
+        </div>
+        <div class="roi-secondary">
+          <div class="x"><b class="num" id="perTruckMo">$4,000</b><span data-en="per truck / month">на грузовик / месяц</span></div>
+          <div class="x"><b class="num" id="perTruckYr">$48,000</b><span data-en="per truck / year">на грузовик / год</span></div>
+        </div>
+        <div class="roi-foot" data-en="Assumption: ~10,000 loaded miles per truck per month. The RPM uplift comes from eliminating deadhead and picking better rates/brokers.">Допущение: ~10,000 загруженных миль на грузовик в месяц. Прирост RPM достигается за счёт устранения пустого пробега и выбора лучших ставок/брокеров.</div>
+      </div>
+      <div class="roi-out card" data-reveal="right">
+        <div class="roi-big num" id="roiAnnual">$1.2M</div>
+        <div class="cap" data-en="of extra revenue per year for your fleet">дополнительной выручки в год для вашего автопарка</div>
+        <div class="rpmbars">
+          <div class="rpmbar">
+            <div class="top"><span data-en="Today — market RPM">Сегодня — рыночный RPM</span><b class="num">$2.92</b></div>
+            <div class="rpmtrack now"><i id="barNow"></i></div>
+          </div>
+          <div class="rpmbar">
+            <div class="top"><span data-en="With US Logistics AI">С US Logistics AI</span><b class="num pos" id="barOptV">$3.32</b></div>
+            <div class="rpmtrack opt"><i id="barOpt"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. BUSINESS MODEL ============ -->
+<section id="model" class="pad" data-nav="Model">
+  <div class="wrap">
+    <div class="kicker" data-reveal>Business Model</div>
+    <h2 class="big" data-reveal data-en="They pay per truck. <span class='accent'>Every month.</span>">Платят за грузовик. <span class="accent">Каждый месяц.</span></h2>
+    <div class="tiers">
+      <div class="tier card" data-reveal>
+        <div class="nm">Owner-Operator</div>
+        <div class="pr num">$99<small>/truck/mo</small></div>
+        <ul><li>Smart Route Builder</li><li data-en="Rate Intelligence per lane">Rate Intelligence по lane</li><li>Broker score</li><li data-en="1 truck">1 грузовик</li></ul>
+      </div>
+      <div class="tier card feat" data-reveal="scale">
+        <span class="tag" style="align-self:flex-start; margin-bottom:14px">Most popular</span>
+        <div class="nm">Dispatch Pro</div>
+        <div class="pr num">$149<small>/truck/mo</small></div>
+        <ul><li data-en="Everything in Owner-Operator">Всё из Owner-Operator</li><li>NL Co-Pilot</li><li>Market Heatmap</li><li data-en="Multi-truck dashboard">Мульти-трак дашборд</li><li data-en="Priority brokers">Приоритетные брокеры</li></ul>
+      </div>
+      <div class="tier card" data-reveal>
+        <div class="nm">Fleet / Enterprise</div>
+        <div class="pr num">% <small data-en="of the uplift">от прироста</small></div>
+        <ul><li data-en="Everything in Dispatch Pro">Всё из Dispatch Pro</li><li data-en="API + TMS integrations">API + интеграции TMS</li><li>Load board sync</li><li data-en="Dedicated success manager">Выделенный успех-менеджер</li></ul>
+      </div>
+    </div>
+    <div class="kicker" data-reveal style="margin-top:60px">Land &amp; Expand</div>
+    <div class="expand">
+      <div class="e card" data-reveal><div class="n">01</div><h4 data-en="Dispatch companies">Диспетчерские</h4><p data-en="We enter where the pain is sharpest and hundreds of decisions are made daily.">Заходим туда, где боль острее всего и решения принимают сотнями в день.</p></div>
+      <div class="e card" data-reveal><div class="n">02</div><h4 data-en="Carriers">Перевозчики</h4><p data-en="Every carrier client of theirs becomes our user.">Каждый их клиент-перевозчик становится нашим пользователем.</p></div>
+      <div class="e card" data-reveal><div class="n">03</div><h4 data-en="Brokers">Брокеры</h4><p data-en="We sell demand and rate data back to the market. The network closes.">Данные о спросе и ставках продаём обратно в рынок. Сеть замыкается.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. MARKET & WHY NOW ============ -->
+<section id="market" class="pad" data-nav="Market">
+  <div class="wrap">
+    <div class="eyebrow-row">
+      <div><div class="kicker" data-reveal>Market &amp; Timing</div>
+      <h2 class="big" data-reveal data-en="A massive market.<br><span class='accent'>Perfect timing.</span>">Огромный рынок.<br><span class="accent">Идеальный момент.</span></h2></div>
+    </div>
+    <div class="mkt">
+      <div class="m card" data-reveal><b class="num">$800B+</b><span data-en="US trucking annually">US trucking ежегодно</span></div>
+      <div class="m card" data-reveal><b class="num">500K+</b><span data-en="carriers in the US">перевозчиков в США</span></div>
+      <div class="m card" data-reveal><b class="num">95%</b><span data-en="of them run under 20 trucks">из них &lt; 20 траков</span></div>
+      <div class="m card" data-reveal><b class="num">$38B</b><span data-en="freight-tech by 2030">freight-tech к 2030</span></div>
+    </div>
+    <div class="why">
+      <div class="w card" data-reveal><h4 data-en="<i>◆</i> AI is here now"><i>◆</i> AI уже здесь</h4><p data-en="LLMs make a conversational AI dispatcher a real product for the first time — not a demo.">LLM впервые делают диалоговый ИИ-диспетчер реальным продуктом, а не демо.</p></div>
+      <div class="w card" data-reveal><h4 data-en="<i>◆</i> Freight downturn"><i>◆</i> Фрахтовый спад</h4><p data-en="Low rates force carriers to count every mile. Optimization is a matter of survival.">Низкие ставки заставляют перевозчиков считать каждую милю. Оптимизация — вопрос выживания.</p></div>
+      <div class="w card" data-reveal><h4 data-en="<i>◆</i> Data compounds"><i>◆</i> Данные накапливаются</h4><p data-en="Every booked load sharpens the predictions. The advantage grows on its own.">Каждый забронированный груз делает прогнозы точнее. Преимущество растёт само.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. ROADMAP ============ -->
+<section id="roadmap" class="pad" data-nav="Roadmap">
+  <div class="wrap">
+    <div class="kicker" data-reveal>Roadmap</div>
+    <h2 class="big" data-reveal data-en="From an engine to <span class='accent'>autonomous freight.</span>">От движка — к <span class="accent">автономному фрахту.</span></h2>
+    <div class="road" id="road">
+      <div class="roadline"><i></i></div>
+      <div class="phases">
+        <div class="phase now" data-reveal><div class="pin-dot"></div><div class="when" data-en="Now">Сейчас</div><h4>Routing + Analytics</h4><p data-en="Graph routing engine, rate and broker analytics on 48K+ loads.">Граф-движок маршрутов, аналитика ставок и брокеров на 48K+ рейсах.</p><span class="live" data-en="● Live">● Работает</span></div>
+        <div class="phase" data-reveal><div class="pin-dot"></div><div class="when">Next</div><h4>ML + Load Boards</h4><p data-en="Rate forecasting (seasonality, fuel) + real-time DAT / Truckstop integration.">Прогноз ставок (сезонность, топливо) + интеграция DAT / Truckstop в реальном времени.</p></div>
+        <div class="phase" data-reveal><div class="pin-dot"></div><div class="when">Then</div><h4>NL Co-Pilot</h4><p data-en="Conversational AI dispatcher in production for dispatchers and carriers.">Диалоговый ИИ-диспетчер в проде для диспетчерских и перевозчиков.</p></div>
+        <div class="phase" data-reveal><div class="pin-dot"></div><div class="when">Vision</div><h4>Autonomous Booking</h4><p data-en="The AI finds, negotiates and books loads to the fleet's goals.">ИИ сам находит, согласовывает и бронирует грузы под цели автопарка.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. VISION / CLOSE ============ -->
+<section id="vision" data-nav="Vision">
+  <svg class="vis-net" id="visNet" preserveAspectRatio="xMidYMid slice"></svg>
+  <div class="wrap">
+    <div class="kicker" data-reveal style="justify-content:center">The Vision</div>
+    <h2 data-reveal data-en="From a three-decade archive to the <span class='g'>operating system</span> of American freight.">От архива в три десятилетия — к <span class="g">операционной системе</span> американского фрахта.</h2>
+    <p class="vlead" data-reveal data-en="US Logistics AI turns a unique dataset into a product that makes carriers money from day one — and gets smarter with every load.">US Logistics AI превращает уникальные данные в продукт, который зарабатывает деньги перевозчику с первого дня — и становится умнее с каждым рейсом.</p>
+    <div class="cta" data-reveal>
+      <a class="btn primary" href="#contact" data-en="Request access">Запросить доступ</a>
+      <a class="btn" href="#asset" data-en="Investor brief">Инвесторам — brief</a>
+    </div>
+    <div class="vfoot" data-reveal>US Logistics AI · AI Dispatch Intelligence · built on three decades of real freight</div>
+  </div>
+</section>
+
+<!-- ============ 11. CONTACT ============ -->
+<section id="contact" class="pad" data-nav="Contact">
+  <div class="wrap" style="text-align:center">
+    <div class="kicker" data-reveal data-en="Contact" style="justify-content:center">Контакты</div>
+    <h2 class="big" data-reveal data-en="Let's build it together." style="margin:0 auto">Давайте сделаем это вместе.</h2>
+    <p class="lead" data-reveal data-en="Open to investment, pilots with carriers and dispatch companies, and partnerships. Reach out directly." style="margin:18px auto 0">Открыт к инвестициям, пилотам с перевозчиками и диспетчерскими, а также к партнёрствам. Пишите напрямую.</p>
+    <div class="contact-cards" data-reveal>
+      <a class="ccard card" href="mailto:komronkhakimov17@gmail.com">
+        <span class="cic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></span>
+        <span><span class="cl" data-en="Email">Почта</span><span class="cv">komronkhakimov17@gmail.com</span></span>
+      </a>
+      <a class="ccard card" href="https://komron-khakimov.com" target="_blank" rel="noopener">
+        <span class="cic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3E635" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg></span>
+        <span><span class="cl" data-en="Portfolio">Портфолио</span><span class="cv">komron-khakimov.com</span></span>
+      </a>
+    </div>
+    <div class="credit" data-reveal data-en="Designed &amp; built by <a href='https://komron-khakimov.com' target='_blank' rel='noopener'>Komron Khakimov</a> — lead developer">Дизайн и разработка — <a href="https://komron-khakimov.com" target="_blank" rel="noopener">Komron Khakimov</a>, главный исполнитель</div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var hasAnime = (typeof anime === 'function');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) document.body.classList.add('no-motion');
+  // On narrow screens, un-pin tall pinned sections so content flows instead of clipping.
+  var staticMode = reduce || window.innerWidth < 880;
+  if (staticMode) document.body.classList.add('static-pins');
+  var LANG='ru';
+
+  /* ---------- utils ---------- */
+  var clamp=function(v,a,b){return v<a?a:v>b?b:v;};
+  var lerp=function(a,b,t){return a+(b-a)*t;};
+  var smooth=function(t){t=clamp(t,0,1);return t*t*(3-2*t);};
+  var fmtInt=function(n){return Math.round(n).toLocaleString('en-US');};
+  function fmtUSD(n){ if(n>=1e6) return '$'+(n/1e6).toFixed(n>=1e7?1:2)+'M'; if(n>=1e3) return '$'+fmtInt(n); return '$'+Math.round(n); }
+
+  /* ---------- ambient network ---------- */
+  function buildNet(svg, count){
+    if(!svg) return;
+    var W=1000,H=620; svg.setAttribute('viewBox','0 0 '+W+' '+H);
+    var pts=[],i,j,ns='http://www.w3.org/2000/svg';
+    for(i=0;i<count;i++) pts.push({x:Math.random()*W,y:Math.random()*H});
+    for(i=0;i<pts.length;i++) for(j=i+1;j<pts.length;j++){
+      var dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.sqrt(dx*dx+dy*dy);
+      if(d<170){var ln=document.createElementNS(ns,'line');ln.setAttribute('x1',pts[i].x);ln.setAttribute('y1',pts[i].y);ln.setAttribute('x2',pts[j].x);ln.setAttribute('y2',pts[j].y);ln.setAttribute('stroke','rgba(34,211,238,'+(0.18*(1-d/170)).toFixed(3)+')');ln.setAttribute('stroke-width','1');svg.appendChild(ln);}
+    }
+    for(i=0;i<pts.length;i++){var c=document.createElementNS(ns,'circle');c.setAttribute('cx',pts[i].x);c.setAttribute('cy',pts[i].y);c.setAttribute('r',(Math.random()*1.8+1).toFixed(1));c.setAttribute('fill',Math.random()>0.7?'#A3E635':'#22D3EE');c.setAttribute('opacity',(Math.random()*0.5+0.3).toFixed(2));svg.appendChild(c);
+      if(hasAnime&&!reduce) anime({targets:c,opacity:[{value:0.15},{value:0.9}],r:'+=0.6',duration:1600+Math.random()*2600,direction:'alternate',loop:true,easing:'easeInOutSine',delay:Math.random()*2000});
+    }
+  }
+  buildNet(document.getElementById('heroNet'),34);
+  buildNet(document.getElementById('assetNet'),30);
+  buildNet(document.getElementById('visNet'),32);
+
+  /* ---------- hero intro ---------- */
+  (function(){
+    var els=document.querySelectorAll('#hero [data-h]');
+    if(hasAnime&&!reduce){ anime({targets:els,opacity:[0,1],translateY:[34,0],delay:anime.stagger(120,{start:250}),duration:1100,easing:'easeOutExpo'}); }
+    else { els.forEach(function(e){e.style.opacity=1;e.style.transform='none';}); }
+  })();
+  // hero pointer glow
+  var hg=document.getElementById('heroGlow'), hero=document.getElementById('hero');
+  if(hg&&!reduce) hero.addEventListener('pointermove',function(e){var r=hero.getBoundingClientRect();hg.style.left=(e.clientX-r.left)+'px';hg.style.top=(e.clientY-r.top)+'px';});
+
+  /* ---------- nav dots ---------- */
+  var navSections=[].slice.call(document.querySelectorAll('section[data-nav]'));
+  var nav=document.getElementById('nav');
+  navSections.forEach(function(s){
+    var b=document.createElement('button');
+    b.innerHTML='<span class="lbl">'+s.getAttribute('data-nav')+'</span>';
+    b.addEventListener('click',function(){s.scrollIntoView({behavior:'smooth'});});
+    s._navBtn=b; nav.appendChild(b);
+  });
+
+  /* ---------- reveal observer ---------- */
+  var revIO=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); revIO.unobserve(e.target);} });
+  },{threshold:0.18, rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('[data-reveal]').forEach(function(el,i){
+    // light stagger inside common parents
+    var sib=el.parentElement?el.parentElement.querySelectorAll(':scope > [data-reveal]'):[];
+    revIO.observe(el);
+  });
+  // stagger delay for grouped reveals
+  document.querySelectorAll('.pains,.stats,.tiers,.mkt,.why,.expand,.phases,.roi-grid,.cta').forEach(function(group){
+    var kids=group.querySelectorAll('[data-reveal]');
+    kids.forEach(function(k,i){k.style.transitionDelay=(i*0.08)+'s';});
+  });
+
+  /* ---------- pipeline lit on view ---------- */
+  var pipe=document.getElementById('pipe');
+  if(pipe){
+    var pio=new IntersectionObserver(function(es){es.forEach(function(e){ if(e.isIntersecting){
+      var nodes=pipe.querySelectorAll('[data-node]'); var fill=document.getElementById('pipeFill');
+      nodes.forEach(function(n,i){ setTimeout(function(){n.classList.add('lit');},220*i); });
+      if(fill) setTimeout(function(){fill.style.transition='width 1.6s cubic-bezier(.16,1,.3,1)';fill.style.width='100%';},120);
+      pio.disconnect();
+    }});},{threshold:0.4});
+    pio.observe(pipe);
+  }
+
+  /* ================= PINNED SCRUB ENGINE ================= */
+  var pins=[];
+  function regPin(id,fn){ var el=document.getElementById(id); if(el) pins.push({el:el,fn:fn}); }
+  function pinProgress(el){
+    var r=el.getBoundingClientRect(); var vh=window.innerHeight;
+    var total=el.offsetHeight-vh; if(total<=0) return 0;
+    return clamp(-r.top/total,0,1);
+  }
+
+  /* ----- 2. ASSET counters ----- */
+  var STATS=[
+    {v:48635,l:'Loads booked',s:'рейсов в базе',se:'loads in the database',f:'int'},
+    {v:106.8,l:'Freight moved',s:'оборот фрахта',se:'freight moved',f:'usdM'},
+    {v:34257,l:'Lanes mapped',s:'уникальных направлений',se:'unique lanes',f:'int'},
+    {v:6681,l:'Brokers profiled',s:'брокеров в профиле',se:'brokers profiled',f:'int'},
+    {v:2.92,l:'Avg RPM',s:'$/миля по базе',se:'$/mile across the base',f:'rpm'},
+    {v:39.3,l:'Miles driven',s:'миль пройдено',se:'miles driven',f:'milesM'}
+  ];
+  var statEls=[], statSubEls=[];
+  (function(){
+    var g=document.getElementById('statsGrid'); if(!g)return;
+    STATS.forEach(function(st){
+      var d=document.createElement('div'); d.className='stat card';
+      d.innerHTML='<div class="v num">0</div><div class="l">'+st.l+'</div><div class="s">'+st.s+'</div>';
+      g.appendChild(d); statEls.push(d.querySelector('.v')); statSubEls.push(d.querySelector('.s'));
+    });
+  })();
+  function fmtStat(st,val){
+    if(st.f==='int') return fmtInt(val);
+    if(st.f==='usdM') return '$'+val.toFixed(1)+'M';
+    if(st.f==='rpm') return '$'+val.toFixed(2);
+    if(st.f==='milesM') return val.toFixed(1)+'M';
+    return val;
+  }
+  if(staticMode){ STATS.forEach(function(st,i){statEls[i].textContent=fmtStat(st,st.v);}); }
+  else regPin('asset',function(p){
+    var net=document.getElementById('assetNet'); if(net) net.style.opacity=(0.15+0.5*smooth(p)).toFixed(3);
+    STATS.forEach(function(st,i){
+      var local=smooth(clamp((p - i*0.05)/0.5,0,1));
+      statEls[i].textContent=fmtStat(st, st.v*local);
+    });
+  });
+
+  /* ----- 3. PRODUCT pillars depth ----- */
+  var pillars=[].slice.call(document.querySelectorAll('#pillars .pillar'));
+  var pIndex=document.getElementById('pIndex');
+  var PNAMES=['Smart Route Builder','Rate Intelligence','Broker Recommender','Market Heatmap'];
+  (function(){ if(!pIndex)return; PNAMES.forEach(function(nm,i){var d=document.createElement('div');d.innerHTML='<span class="n">'+(i+1)+'</span>'+nm;pIndex.appendChild(d);});})();
+  var pIdxEls=pIndex?pIndex.querySelectorAll('div'):[];
+  var PDEAD=0.34; // half-width of each pillar's "sharp" plateau (in card units)
+  // distance from a pillar's center -> eased transition amount (0 inside the plateau = perfectly sharp)
+  function pillarT(d){
+    var a=Math.abs(d), s=d<0?-1:1;
+    if(a<=PDEAD) return 0;
+    return s*smooth(clamp((a-PDEAD)/(1-PDEAD),0,1));
+  }
+  if(!staticMode) regPin('product',function(p){
+    var P=p*3; // 0..3 across 4 cards
+    var active=clamp(Math.round(P),0,3);
+    pillars.forEach(function(card,i){
+      var t=pillarT(P-i), at=Math.abs(t);
+      var z = t<0 ? (-820*at) : (430*t);   // incoming from depth, outgoing zooms toward viewer
+      var op = 1-Math.min(1,at*1.25);
+      var ty = -28*t;
+      card.style.transform='translate(-50%,-50%) translateY('+ty.toFixed(1)+'px) translateZ('+z.toFixed(1)+'px) scale('+(1-at*0.05).toFixed(3)+')';
+      card.style.opacity=op.toFixed(3);
+      card.style.filter= at<0.002 ? 'none' : 'blur('+(at*5).toFixed(2)+'px)';
+      card.style.zIndex= at<0.002 ? 12 : Math.round(11-at*6);
+      card.style.pointerEvents= at<0.25 ? 'auto' : 'none';
+    });
+    for(var k=0;k<pIdxEls.length;k++) pIdxEls[k].classList.toggle('on',k===active);
+  });
+
+  /* ----- 5. DEMO ----- */
+  var CITY={
+    'West Dundee, IL':[60,33],'Palmetto, GA':[74,60],'Nashville, TN':[66,53],'Allen Park, MI':[69,31],
+    'Harborcreek, PA':[80,33],'Lakeland, FL':[80,82],'Tampa, FL':[77,81],'Ladson, SC':[79,63],
+    'Denver, CO':[40,46],'Chicago, IL':[61,34],'Dallas, TX':[50,72],'Los Angeles, CA':[10,56],
+    'Seattle, WA':[14,15],'Salt Lake City, UT':[28,42],'Jersey City, NJ':[84,36],'Memphis, TN':[59,57],
+    'Phoenix, AZ':[24,62],'Atlanta, GA':[72,61]
+  };
+  var SCN=[
+    {q:'«Пустой в Chicago в пятницу — нужна загруженная неделя с возвратом ближе к Detroit.»',
+     qe:'"Empty in Chicago on Friday — I want a loaded week that brings me back near Detroit."',
+     legs:[
+      {f:'West Dundee, IL',t:'Palmetto, GA',mi:808,pr:3200,rpm:3.96,b:'RXO'},
+      {f:'Palmetto, GA',t:'Nashville, TN',mi:500,pr:2000,rpm:4.00,b:'AFC'},
+      {f:'Nashville, TN',t:'Allen Park, MI',mi:593,pr:2866,rpm:4.83,b:'AFC'}
+     ], total:8066, miles:1902, rpm:4.24},
+    {q:'«Пустой в Pennsylvania — хочу максимальный RPM на Florida-коридоре.»',
+     qe:'"Empty in Pennsylvania — I want maximum RPM on the Florida corridor."',
+     legs:[
+      {f:'Harborcreek, PA',t:'Lakeland, FL',mi:1278,pr:5700,rpm:4.46,b:'C.H. Robinson'},
+      {f:'Lakeland, FL',t:'Tampa, FL',mi:439,pr:2300,rpm:5.24,b:'Hub Group'},
+      {f:'Tampa, FL',t:'Ladson, SC',mi:431,pr:900,rpm:2.09,b:'Pepsi'}
+     ], total:8900, miles:2148, rpm:4.14}
+  ];
+  var MK=1000, MH=660;
+  function mp(name){var c=CITY[name]||[50,50];return [c[0]/100*MK, c[1]/100*MH];}
+  var svgRoute=document.getElementById('routeSvg'), mapbox=document.getElementById('mapbox');
+  var demoState={idx:0, legPaths:[], legLens:[], cityEls:[], legCardEls:[]};
+
+  function clearDemo(){
+    if(svgRoute) svgRoute.innerHTML='';
+    document.querySelectorAll('#mapbox .citydot:not(.amb), #mapbox .citylab').forEach(function(e){e.remove();});
+    var lc=document.getElementById('legCards'); if(lc) lc.innerHTML='';
+    demoState.legPaths=[];demoState.legLens=[];demoState.cityEls=[];demoState.legCardEls=[];
+  }
+  function ambientCities(){
+    // faint background nodes for all known cities (once)
+    if(!mapbox || mapbox._amb) return; mapbox._amb=true;
+    Object.keys(CITY).forEach(function(nm){
+      var c=CITY[nm]; var d=document.createElement('div'); d.className='citydot amb';
+      d.style.left=c[0]+'%'; d.style.top=c[1]+'%'; mapbox.appendChild(d);
+    });
+  }
+  function buildDemo(idx){
+    clearDemo(); ambientCities();
+    demoState.idx=idx; var s=SCN[idx];
+    document.getElementById('demoQuery').textContent=(LANG==='en'&&s.qe)?s.qe:s.q;
+    var ns='http://www.w3.org/2000/svg';
+    // glow filter once
+    if(!svgRoute.querySelector('defs')){var defs=document.createElementNS(ns,'defs');defs.innerHTML='<linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#A3E635"/></linearGradient>';svgRoute.appendChild(defs);}
+    // city nodes + labels
+    var names=[s.legs[0].f]; s.legs.forEach(function(l){names.push(l.t);});
+    names.forEach(function(nm){
+      var c=CITY[nm]||[50,50];
+      var dot=document.createElement('div'); dot.className='citydot'; dot.style.left=c[0]+'%'; dot.style.top=c[1]+'%';
+      var lab=document.createElement('div'); lab.className='citylab'; lab.textContent=nm; lab.style.left=c[0]+'%'; lab.style.top=c[1]+'%';
+      mapbox.appendChild(dot); mapbox.appendChild(lab);
+      demoState.cityEls.push({dot:dot,lab:lab,name:nm});
+    });
+    // leg paths + cards
+    s.legs.forEach(function(l,i){
+      var a=mp(l.f), b=mp(l.t);
+      var mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+      var nx=-(b[1]-a[1]), ny=(b[0]-a[0]); var nl=Math.sqrt(nx*nx+ny*ny)||1;
+      var off=Math.min(120, Math.sqrt(Math.pow(b[0]-a[0],2)+Math.pow(b[1]-a[1],2))*0.16);
+      var cx=mx+nx/nl*off, cy=my+ny/nl*off;
+      var path=document.createElementNS(ns,'path');
+      path.setAttribute('d','M '+a[0]+' '+a[1]+' Q '+cx+' '+cy+' '+b[0]+' '+b[1]);
+      path.setAttribute('fill','none'); path.setAttribute('stroke','url(#rg)'); path.setAttribute('stroke-width','3.2');
+      path.setAttribute('stroke-linecap','round'); path.style.filter='drop-shadow(0 0 6px rgba(34,211,238,.7))';
+      svgRoute.appendChild(path);
+      var len=path.getTotalLength(); path.style.strokeDasharray=len; path.style.strokeDashoffset=len;
+      demoState.legPaths.push(path); demoState.legLens.push(len);
+      // card
+      var lc=document.getElementById('legCards');
+      var card=document.createElement('div'); card.className='leg';
+      card.innerHTML='<span class="idx">'+(i+1)+'</span>'+
+        '<div class="rt">'+l.f+' → '+l.t+'<small>'+l.mi+' mi · Broker: '+l.b+'</small></div>'+
+        '<div class="mny"><b class="num">$'+fmtInt(l.pr)+'</b><span class="num">RPM '+l.rpm.toFixed(2)+'</span></div>';
+      lc.appendChild(card); demoState.legCardEls.push(card);
+    });
+    // scenario buttons state
+    document.querySelectorAll('#scnBtns button').forEach(function(b,bi){b.classList.toggle('on',bi===idx);});
+    // apply current scroll progress
+    var pr=document.getElementById('demo')?pinProgress(document.getElementById('demo')):0;
+    updateDemo(staticMode?1:pr);
+  }
+  function updateDemo(p){
+    var s=SCN[demoState.idx]; var n=s.legs.length; var reveal=p*n;
+    var cumPr=0, cumMi=0;
+    for(var i=0;i<n;i++){
+      var lp=clamp(reveal-i,0,1);
+      var path=demoState.legPaths[i], len=demoState.legLens[i];
+      if(path) path.style.strokeDashoffset=(len*(1-lp)).toFixed(1);
+      if(demoState.legCardEls[i]) demoState.legCardEls[i].classList.toggle('show', lp>0.02);
+      cumPr+=s.legs[i].pr*lp; cumMi+=s.legs[i].mi*lp;
+      // light origin (city i) and dest (city i+1)
+      if(demoState.cityEls[i]){demoState.cityEls[i].dot.classList.toggle('lit',reveal>i-0.0);demoState.cityEls[i].lab.classList.toggle('show',reveal>i-0.0);}
+      if(lp>0.5 && demoState.cityEls[i+1]){demoState.cityEls[i+1].dot.classList.add('lit');demoState.cityEls[i+1].lab.classList.add('show');}
+    }
+    if(demoState.cityEls[0]){demoState.cityEls[0].dot.classList.toggle('lit',p>0.001);demoState.cityEls[0].lab.classList.toggle('show',p>0.001);}
+    document.getElementById('totMoney').textContent=fmtUSD(cumPr);
+    document.getElementById('totMiles').textContent=fmtInt(cumMi)+' mi';
+    document.getElementById('totRpm').textContent=(cumMi>0?(cumPr/cumMi):0).toFixed(2);
+    var up=document.getElementById('uplift');
+    if(p>0.8){up.classList.add('show'); document.getElementById('upliftV').textContent='+'+Math.round((s.rpm/2.92-1)*100)+'%';}
+    else up.classList.remove('show');
+  }
+  // scenario buttons
+  (function(){
+    var box=document.getElementById('scnBtns'); if(!box)return;
+    var labels=['Midwest loop','East / Florida'];
+    SCN.forEach(function(s,i){var b=document.createElement('button');b.textContent=labels[i];b.addEventListener('click',function(){buildDemo(i);});box.appendChild(b);});
+  })();
+  if(!staticMode) regPin('demo',function(p){ updateDemo(p); });
+
+  /* ---------- ROI calculator ---------- */
+  var inT=document.getElementById('inTrucks'), inU=document.getElementById('inUplift');
+  var MILES=10000, BASE=2.92, roiAnimVal={v:0};
+  function tweenNum(el,to,fmt){
+    if(!el)return; var from=parseFloat(el.getAttribute('data-v'))||0; el.setAttribute('data-v',to);
+    if(hasAnime&&!reduce){var o={v:from};anime({targets:o,v:to,duration:700,easing:'easeOutCubic',update:function(){el.textContent=fmt(o.v);}});}
+    else el.textContent=fmt(to);
+  }
+  function calcROI(animate){
+    var trucks=+inT.value, up=(+inU.value)/100;
+    document.getElementById('lblTrucks').textContent=trucks;
+    document.getElementById('lblUplift').textContent=up.toFixed(2);
+    var perMo=MILES*up, perYr=perMo*12, annual=perYr*trucks;
+    var f0=function(v){return fmtUSD(v);};
+    if(animate){tweenNum(document.getElementById('roiAnnual'),annual,f0);tweenNum(document.getElementById('perTruckMo'),perMo,f0);tweenNum(document.getElementById('perTruckYr'),perYr,f0);}
+    else{document.getElementById('roiAnnual').textContent=f0(annual);document.getElementById('perTruckMo').textContent=f0(perMo);document.getElementById('perTruckYr').textContent=f0(perYr);
+      document.getElementById('roiAnnual').setAttribute('data-v',annual);document.getElementById('perTruckMo').setAttribute('data-v',perMo);document.getElementById('perTruckYr').setAttribute('data-v',perYr);}
+    var opt=BASE+up; document.getElementById('barOptV').textContent='$'+opt.toFixed(2);
+    var max=4.2; document.getElementById('barNow').style.width=(BASE/max*100)+'%';
+    document.getElementById('barOpt').style.width=(opt/max*100)+'%';
+  }
+  if(inT&&inU){
+    inT.addEventListener('input',function(){calcROI(true);});
+    inU.addEventListener('input',function(){calcROI(true);});
+    // animate bars in when section visible
+    var roiSec=document.getElementById('roi');
+    var rio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){calcROI(true);rio.disconnect();}});},{threshold:0.3});
+    rio.observe(roiSec);
+    calcROI(false);
+  }
+
+  /* ---------- roadmap line ---------- */
+  (function(){var road=document.getElementById('road'); if(!road)return;
+    var rio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){road.classList.add('in');rio.disconnect();}});},{threshold:0.3});
+    rio.observe(road);})();
+
+  /* ================= MAIN SCROLL LOOP ================= */
+  var ticking=false, lastActive=-1;
+  function render(){
+    var st=window.pageYOffset||document.documentElement.scrollTop;
+    var doch=document.documentElement.scrollHeight-window.innerHeight;
+    document.getElementById('progress').style.width=(doch>0?(st/doch*100):0)+'%';
+    for(var i=0;i<pins.length;i++){ pins[i].fn(pinProgress(pins[i].el)); }
+    // active nav
+    var mid=st+window.innerHeight*0.5, best=0, bestD=1e12;
+    for(var k=0;k<navSections.length;k++){var s=navSections[k];var c=s.offsetTop+s.offsetHeight/2;var d=Math.abs(c-mid);if(d<bestD){bestD=d;best=k;}}
+    if(best!==lastActive){ if(lastActive>=0&&navSections[lastActive]._navBtn)navSections[lastActive]._navBtn.classList.remove('active'); if(navSections[best]._navBtn)navSections[best]._navBtn.classList.add('active'); lastActive=best; }
+    ticking=false;
+  }
+  // Snap the product pin to the nearest focused pillar when the user stops in a blurry transition.
+  var snapTimer=null, snapping=false;
+  function trySnapProduct(){
+    if(staticMode || snapping) return;
+    var prod=document.getElementById('product'); if(!prod) return;
+    var total=prod.offsetHeight-window.innerHeight; if(total<=0) return;
+    var p=clamp(-prod.getBoundingClientRect().top/total,0,1);
+    if(p<=0.03 || p>=0.97) return;            // let the user enter / exit freely
+    var Pp=p*3, i=Math.round(Pp);
+    if(Math.abs(Pp-i)<=PDEAD) return;         // already resting on a sharp pillar — don't nudge
+    snapping=true;
+    window.scrollTo({top:Math.round(prod.offsetTop + (i/3)*total), behavior:'smooth'});
+    setTimeout(function(){snapping=false;},760);
+  }
+  function onScroll(){
+    if(!ticking){requestAnimationFrame(render);ticking=true;}
+    if(!staticMode && !snapping){ clearTimeout(snapTimer); snapTimer=setTimeout(trySnapProduct,150); }
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+
+  /* ---------- i18n (RU default ↔ EN) ---------- */
+  function applyLang(lang){
+    LANG=lang;
+    document.documentElement.lang=lang;
+    document.querySelectorAll('[data-en]').forEach(function(el){
+      if(el._ru===undefined) el._ru=el.innerHTML;
+      el.innerHTML=(lang==='en')?el.getAttribute('data-en'):el._ru;
+    });
+    STATS.forEach(function(st,i){ if(statSubEls[i]) statSubEls[i].textContent=(lang==='en')?st.se:st.s; });
+    buildDemo(demoState.idx);
+    calcROI(false);
+    var tg=document.getElementById('langtog');
+    if(tg) tg.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l')===lang); });
+  }
+  (function(){
+    var tg=document.getElementById('langtog'); if(!tg)return;
+    tg.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click',function(){ if(b.getAttribute('data-l')!==LANG) applyLang(b.getAttribute('data-l')); });
+    });
+  })();
+
+  buildDemo(0);
+  render();
+})();
+</script>
+</body>
+</html>
